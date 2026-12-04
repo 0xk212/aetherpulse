@@ -64,6 +64,20 @@ observation tiers:
 - **Zero runtime dependencies** — the standard library only. `bcc` is an
   optional accelerator, never a requirement.
 
+## Live dashboard
+
+<p align="center">
+  <img src="assets/dashboard.jpeg" alt="AetherPulse live dashboard showing an incident, its attack story and recent alerts" width="88%">
+</p>
+
+The dashboard is served by the Python standard library — no Node.js, no
+bundler and no external service. It renders the current tier, resource usage,
+active incidents, their attack stories, recent alerts and live SQL access.
+
+```bash
+aetherpulse monitor --dashboard --dashboard-port 8787
+```
+
 ## Architecture
 
 ```mermaid
