@@ -1,0 +1,255 @@
+# AetherPulse configuration example
+#
+# Every value below is optional: the engine ships with safe defaults, so an
+# empty file is a valid configuration. Copy this file to
+#   ~/.config/aetherpulse/config.toml
+# and remove what you do not need.
+#
+# Any leaf can be overridden with an environment variable using the
+# AETHERPULSE__SECTION__KEY pattern, e.g.:
+#   AETHERPULSE__CORE__DATA_DIR=/var/lib/aetherpulse
+
+[core]
+data_dir = "~/.local/share/aetherpulse"
+db_file = "aetherpulse.db"
+retention_hours = 72
+max_db_mb = 128
+store_signals = true
+store_raw_lines = true
+mode = "sensor"                 # sensor (local agent) | server (central brain)
+agent_id = ""
+
+[graph]
+max_nodes = 12000
+max_edges = 40000
+ttl_seconds = 7200.0
+
+[target]
+# local | pid:<n> | docker:<name> | podman:<name> | auto | ns:<path>
+spec = "local"
+include_host_network = true
+container_log_dirs = []
+
+[collect]
+socket_interval = 2.0
+log_interval = 2.0
+process_interval = 0.15
+pid_trigger = true
+pid_trigger_interval = 0.015
+pid_trigger_burst_interval = 0.005
+journal = true
+journal_units = []
+log_files = [
+  "/var/log/auth.log",
+  "/var/log/syslog",
+  "/var/log/messages",
+  "/var/log/secure",
+]
+container_logs = true
+resolve_process_owner = true
+owner_interval = 30.0
+exec_watch = true
+kernel_threads = false
+lineage = true
+
+# Escalated inspection: only runs when a high-severity rule fires.
+deep_inspect = true
+deep_inspect_severity = "high"
+deep_inspect_cooldown = 300.0
+deep_inspect_max_per_minute = 30
+
+# YARA tier: scans the binary or script of an already-flagged process.
+yara_enabled = true
+yara_max_bytes = 8388608
+yara_rules_dir = ""
+yara_severity = "medium"
+yara_max_scans_per_minute = 30
+yara_scripts = true
+yara_script_max_bytes = 65536
+yara_script_max_per_minute = 120
+
+max_lines_per_cycle = 500
+max_line_bytes = 4096
+ignore_loopback = true
+
+# High-fidelity packet plane (needs CAP_NET_RAW).
+packet_capture = true
+capture_interface = "any"
+capture_dns_only = false
+capture_max_packets_per_cycle = 512
+
+# eBPF plane (needs BCC and the relevant capabilities).
+ebpf = true
+ebpf_queue_size = 65536
+ebpf_lsm = true
+ebpf_network = true
+ebpf_file = true
+ebpf_modules = true
+ebpf_ptrace = true
+ebpf_fallback = true
+
+[rules]
+enabled = true
+disabled = []
+sigma_enabled = true
+sigma_bundled = true
+sigma_paths = []
+falco_enabled = true
+falco_bundled = true
+falco_paths = []
+
+[rules.net_port_scan]
+enabled = true
+threshold_ports = 12
+window = 60.0
+
+[rules.net_vertical_scan]
+enabled = true
+threshold_ports = 8
+window = 60.0
+
+[rules.net_beacon]
+enabled = true
+min_samples = 4
+jitter = 0.25
+window = 900.0
+
+[rules.net_unusual_port]
+enabled = true
+ports = [4444, 6666, 6667, 9001, 1337, 31337, 50050, 9200, 5985]
+
+[rules.net_arp_scan]
+enabled = true
+threshold_targets = 20
+window = 60.0
+
+[rules.net_arp_spoof]
+enabled = true
+
+[rules.net_exfil_channel]
+enabled = true
+threshold_bytes = 2000000
+
+[rules.dns_tunnel]
+enabled = true
+min_label_len = 40
+min_entropy = 3.4
+
+[rules.auth_brute_force]
+enabled = true
+threshold = 5
+window = 300.0
+
+[rules.auth_success_anomaly]
+enabled = true
+
+[rules.log_suspicious_command]
+enabled = true
+
+[rules.process_injection]
+enabled = true
+
+[rules.process_suspicious_artifacts]
+enabled = true
+
+[rules.dns_txt_exfil]
+enabled = true
+min_bytes = 220
+
+[rules.dns_query_anomaly]
+enabled = true
+min_label_len = 50
+min_entropy = 3.6
+
+[rules.payload_entropy_exfil]
+enabled = true
+threshold_bytes = 200000
+
+[rules.doh_usage]
+enabled = true
+
+[rules.protocol_anomaly]
+enabled = true
+
+[rules.dns_rebinding]
+enabled = true
+
+[rules.volume_outlier]
+enabled = true
+
+[correlate]
+window = 900.0
+max_incidents = 200
+max_alerts_per_incident = 200
+
+[alert]
+channels = ["stdout"]           # stdout | jsonl | syslog | webhook
+min_severity = "low"
+jsonl_path = ""
+syslog_address = "/dev/log"
+webhook_url = ""
+webhook_token = ""
+webhook_timeout = 5.0
+
+[baseline]
+enabled = true
+learning = true
+min_observations = 3
+
+[behaviour]
+enabled = true
+max_nodes = 4000
+max_edges = 12000
+ttl = 3600.0
+max_order = 4
+decay = 86400.0
+min_surprisal = 4.0
+min_samples = 40
+
+[hunts]
+enabled = true
+interval = 300.0
+paths = []
+
+[plugins]
+enabled = true
+paths = []
+disabled = []
+
+[intel]
+enabled = false
+feed_paths = []
+abuseipdb_enabled = false
+abuseipdb_key = ""
+virustotal_enabled = false
+virustotal_key = ""
+
+# Automated response is intentionally off until an analyst enables it.
+[response]
+mode = "alert-only"             # alert-only | dry-run | enforce
+enabled = false
+dry_run = true
+quarantine_dir = ""
+
+# Example playbook:
+# [[response.playbook]]
+# name = "quarantine-dropper"
+# description = "Quarantine a binary that matched a high-severity YARA rule."
+# rules = ["yara_match"]
+# severities = ["high", "critical"]
+# cooldown = 300
+# max_per_hour = 6
+#
+# [[response.playbook.actions]]
+# action = "quarantine"
+
+[limits]
+cpu_percent_target = 2.0
+nice = 10
+adaptive_interval = true
+max_rss_mb = 256
+
+[report]
+formats = ["markdown", "json"]
+output_dir = "~/.local/share/aetherpulse/reports"
+include_evidence_limit = 20

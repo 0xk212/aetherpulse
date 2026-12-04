@@ -1,0 +1,33 @@
+title: SSH Service Spawns Interactive Shell
+id: 7f3a1c22-0b41-4c7e-9a10-5d8e2f6b0004
+status: stable
+description: |
+  Detects an interactive shell whose parent is the SSH daemon. This is
+  the normal shape of a legitimate login, but it becomes meaningful when
+  the shell is not a login shell, when the account is unusual, or when
+  the same pattern repeats from one source address.
+author: AetherPulse
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+tags:
+  - attack.lateral_movement
+  - attack.t1021.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|contains:
+      - 'sshd'
+  selection_shell:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+      - '/zsh'
+  selection_non_login:
+    CommandLine|contains:
+      - '-c '
+  condition: selection_parent and selection_shell
+falsepositives:
+  - Every legitimate remote login
+level: medium

@@ -1,0 +1,24 @@
+title: Base64 Encoded Payload Executed
+id: 7f3a1c22-0b41-4c7e-9a10-5d8e2f6b0003
+status: experimental
+description: |
+  Detects a base64 decoder whose output is executed directly, a common
+  way of hiding a payload from command-line inspection.
+author: AetherPulse
+references:
+  - https://attack.mitre.org/techniques/T1027/
+  - https://attack.mitre.org/techniques/T1059/004/
+tags:
+  - attack.defense_evasion
+  - attack.t1027
+  - attack.t1059.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|re: 'base64\s+(?:-d|--decode)[^\n]*[|;]'
+  condition: selection
+falsepositives:
+  - Package managers decoding embedded assets
+level: high

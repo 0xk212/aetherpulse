@@ -1,0 +1,289 @@
+# AetherPulse runtime rules - Falco style conditions over the event stream.
+#
+# The language is intentionally small: conditions over named fields,
+# reusable macros and lists, a priority and MITRE tags. Drop your own
+# files into this directory (or point rules.falco_paths at it) and they
+# are picked up automatically.
+#
+# Field reference (the most useful subset):
+#   evt.type          the kind of event (process_start, flow_new, ...)
+#   evt.category      the collector family (process, network, log)
+#   proc.name         the executable name
+#   proc.cmdline      the full argument vector
+#   proc.exe          the executable path
+#   proc.pid          the process id
+#   proc.ppid         the parent process id
+#   proc.parent.name  the parent executable name
+#   proc.parent.cmdline
+#   user.name         the account that owns the process
+#   fd.ip / fd.port   the remote endpoint of a connection
+#   fd.proto          tcp / udp
+#   dns.query         the queried name
+
+# --------------------------------------------------------------------------
+# value lists
+# --------------------------------------------------------------------------
+- list: shell_binaries
+  items: [sh, bash, dash, zsh, ksh, ash, fish]
+
+- list: downloader_binaries
+  items: [curl, wget, fetch, aria2c, axel, httpie]
+
+- list: tunnelling_binaries
+  items: [ssh, socat, nc, ncat, netcat, chisel, frpc, ngrok, gost]
+
+- list: packet_binaries
+  items: [tcpdump, tshark, ngrep, hping, hping3, arpspoof, ettercap, nmap]
+
+- list: webserver_binaries
+  items: [nginx, apache2, httpd, php-fpm, tomcat, gunicorn, uwsgi, lighttpd]
+
+- list: container_binaries
+  items: [docker, dockerd, containerd, runc, podman, crio, crictl, kubectl]
+
+- list: archive_binaries
+  items: [tar, zip, unzip, gzip, bzip2, xz, 7z, rar]
+
+- list: crypto_miners
+  items: [xmrig, minerd, cpuminer, stratum, ethminer, phoenixminer]
+
+- list: persistence_targets
+  items:
+    - /etc/cron
+    - /var/spool/cron
+    - /etc/rc.local
+    - /etc/systemd/system
+    - /usr/local/bin
+    - ".bashrc"
+    - ".profile"
+    - ".bash_profile"
+
+- list: credential_files
+  items:
+    - /etc/shadow
+    - /etc/passwd
+    - ".ssh/id_rsa"
+    - ".ssh/id_ed25519"
+    - ".aws/credentials"
+    - ".kube/config"
+    - ".docker/config.json"
+
+# --------------------------------------------------------------------------
+# macros - reusable conditions
+# --------------------------------------------------------------------------
+- macro: process_execution
+  condition: evt.type in (process_start, process_exec)
+
+- macro: new_connection
+  condition: evt.type = flow_new
+
+- macro: shell_execution
+  condition: proc.name in (shell_binaries)
+
+- macro: downloads_something
+  condition: >
+    (proc.cmdline contains "curl " or proc.cmdline contains "wget " or
+     proc.cmdline contains "http://" or proc.cmdline contains "https://")
+
+# --------------------------------------------------------------------------
+# rules
+# --------------------------------------------------------------------------
+- rule: Shell Downloaded And Executed A Payload
+  desc: >
+    A shell interpreter ran a network downloader and piped the result into
+    another interpreter. This is the signature of a one-liner dropper.
+  condition: >
+    process_execution and shell_execution and
+    downloads_something and
+    (proc.cmdline contains "| sh" or proc.cmdline contains "|sh" or
+     proc.cmdline contains "| bash" or proc.cmdline contains "|bash")
+  output: "download and execute: %proc.name% (%proc.pid%) %proc.cmdline%"
+  priority: CRITICAL
+  tags: [T1105, T1059, mitre_execution]
+  enabled: true
+
+- rule: Downloader Fetched To A Temporary Directory
+  desc: >
+    A downloader wrote its output into /tmp, /var/tmp or the home
+    directory. Legitimate, but it is also the first half of every
+    second-stage payload delivery.
+  condition: >
+    process_execution and proc.name in (downloader_binaries) and
+    (proc.cmdline contains "/tmp/" or proc.cmdline contains "/var/tmp/" or
+     proc.cmdline contains "/dev/shm/")
+  output: "downloader wrote to a temporary path: %proc.name% (%proc.pid%)"
+  priority: WARNING
+  tags: [T1105, mitre_command_and_control]
+  enabled: true
+
+- rule: Reverse Shell Established
+  desc: >
+    A process opened a shell onto a socket, or netcat was told to execute
+    a shell on the far end.
+  condition: >
+    process_execution and
+    (proc.cmdline contains "/dev/tcp/" or proc.cmdline contains "/dev/udp/" or
+     proc.cmdline contains "-e /bin/sh" or proc.cmdline contains "-e /bin/bash")
+  output: "reverse shell: %proc.name% (%proc.pid%)"
+  priority: CRITICAL
+  tags: [T1059, T1571, mitre_command_and_control]
+  enabled: true
+
+- rule: Encoded Payload Piped Into Interpreter
+  desc: Base64 or similar decoding piped straight into a shell.
+  condition: >
+    process_execution and
+    (proc.cmdline contains "base64" or proc.cmdline contains "xxd -r" or
+     proc.cmdline contains "openssl enc") and
+    (proc.cmdline contains "| sh" or proc.cmdline contains "| bash" or
+     proc.cmdline contains "|sh" or proc.cmdline contains "|bash")
+  output: "encoded payload executed: %proc.name% (%proc.pid%)"
+  priority: CRITICAL
+  tags: [T1027, T1059, mitre_defense_evasion]
+  enabled: true
+
+- rule: Persistence Location Written
+  desc: A process wrote to a location that survives a reboot.
+  condition: >
+    process_execution and
+    (proc.cmdline contains "/etc/cron" or proc.cmdline contains "/var/spool/cron" or
+     proc.cmdline contains "systemctl enable" or proc.cmdline contains "/etc/rc.local" or
+     proc.cmdline contains "/etc/systemd/system" or proc.cmdline contains ".bashrc" or
+     proc.cmdline contains ">> /etc/profile")
+  output: "persistence attempt: %proc.name% (%proc.pid%)"
+  priority: ERROR
+  tags: [T1053, T1547, mitre_persistence]
+  enabled: true
+
+- rule: Credential Material Read
+  desc: A command read the password database, an SSH key or cloud credentials.
+  condition: >
+    process_execution and
+    (proc.cmdline contains "/etc/shadow" or proc.cmdline contains "/etc/passwd" or
+     proc.cmdline contains ".ssh/id_" or proc.cmdline contains ".aws/credentials" or
+     proc.cmdline contains ".kube/config" or proc.cmdline contains ".docker/config.json")
+  output: "credential access: %proc.name% (%proc.pid%)"
+  priority: ERROR
+  tags: [T1552, mitre_credential_access]
+  enabled: true
+
+- rule: Shell History Tampering
+  desc: The shell history was cleared or disabled.
+  condition: >
+    process_execution and
+    (proc.cmdline contains "history -c" or proc.cmdline contains "unset HISTFILE" or
+     proc.cmdline contains "HISTSIZE=0" or proc.cmdline contains "HISTFILE=/dev/null")
+  output: "history tampering: %proc.name% (%proc.pid%)"
+  priority: WARNING
+  tags: [T1070, mitre_defense_evasion]
+  enabled: true
+
+- rule: Sudo Escalation Spawns Shell
+  desc: A privileged command started a shell.
+  condition: >
+    process_execution and shell_execution and
+    (proc.cmdline contains "sudo" or proc.cmdline contains "su -" or
+     proc.cmdline contains "pkexec")
+  output: "privileged shell: %proc.name% (%proc.pid%)"
+  priority: NOTICE
+  tags: [T1548, mitre_privilege_escalation]
+  enabled: true
+
+- rule: Remote Shell Descended From Sshd
+  desc: >
+    The parent of this process is the SSH daemon. Normal for a login,
+    worth a look when the account or the source address is unusual.
+  condition: >
+    process_execution and shell_execution and
+    proc.parent.name contains "sshd"
+  output: "ssh session shell: %proc.name% (%proc.pid%) from %proc.parent.name%"
+  priority: NOTICE
+  tags: [T1021, mitre_lateral_movement]
+  enabled: true
+
+- rule: Network Tool Spawned By A Web Server
+  desc: >
+    A web server daemon started a shell or a network client, which is what
+    a compromised web application looks like.
+  condition: >
+    process_execution and
+    proc.parent.name in (webserver_binaries) and
+    (shell_execution or proc.name in (downloader_binaries) or
+     proc.name in (tunnelling_binaries))
+  output: "web server spawned %proc.name% (%proc.pid%)"
+  priority: ERROR
+  tags: [T1505, T1059, mitre_initial_access]
+  enabled: true
+
+- rule: Shell Spawned By A Container Runtime
+  desc: A container runtime or container init started a shell.
+  condition: >
+    process_execution and shell_execution and
+    proc.parent.name in (container_binaries)
+  output: "container runtime spawned a shell: %proc.name% (%proc.pid%)"
+  priority: WARNING
+  tags: [T1610, mitre_privilege_escalation]
+  enabled: true
+
+- rule: Tunnelling Tool Executed
+  desc: A tool commonly used to tunnel traffic out of the host was executed.
+  condition: >
+    process_execution and proc.name in (tunnelling_binaries)
+  output: "tunnelling tool: %proc.name% (%proc.pid%)"
+  priority: NOTICE
+  tags: [T1571, T1090, mitre_command_and_control]
+  enabled: true
+
+- rule: Outbound Connection To An Unusual Port
+  desc: A new connection left the host on a port that is rarely legitimate.
+  condition: >
+    new_connection and
+    fd.port in (4444, 6666, 6667, 9001, 1337, 31337, 50050, 9200, 5985, 1080, 8118)
+  output: "connection to %fd.ip%:%fd.port% by %proc.name%"
+  priority: WARNING
+  tags: [T1571, mitre_command_and_control]
+  enabled: true
+
+- rule: Raw Packet Tool Executed
+  desc: >
+    A packet capture or crafting tool was started. It is a legitimate
+    administration tool and a favourite of an attacker with a foothold.
+  condition: >
+    process_execution and proc.name in (packet_binaries)
+  output: "packet tool: %proc.name% (%proc.pid%)"
+  priority: WARNING
+  tags: [T1040, T1018, mitre_discovery]
+  enabled: true
+
+- rule: Crypto Miner Started
+  desc: A known cryptocurrency miner binary was executed.
+  condition: >
+    process_execution and proc.name in (crypto_miners)
+  output: "miner started: %proc.name% (%proc.pid%)"
+  priority: ERROR
+  tags: [T1496, mitre_impact]
+  enabled: true
+
+- rule: Archive Extracted Into A System Location
+  desc: An archive was unpacked straight into a system directory.
+  condition: >
+    process_execution and proc.name in (archive_binaries) and
+    (proc.cmdline contains "/usr/bin" or proc.cmdline contains "/usr/sbin" or
+     proc.cmdline contains "/etc/" or proc.cmdline contains "/opt/")
+  output: "archive extracted into a system path: %proc.name% (%proc.pid%)"
+  priority: WARNING
+  tags: [T1218, mitre_defense_evasion]
+  enabled: true
+
+- rule: Process Started By A Long Running Interpreter
+  desc: >
+    A shell was started by a process that has been alive for a long time.
+    This is the shape of an interactive shell that an attacker opened
+    from inside an already established session.
+  condition: >
+    process_execution and shell_execution and
+    proc.parent.name in (shell_binaries)
+  output: "nested shell: %proc.name% (%proc.pid%) from %proc.parent.name%"
+  priority: LOW
+  tags: [T1059, mitre_execution]
+  enabled: true

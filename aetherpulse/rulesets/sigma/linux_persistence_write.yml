@@ -1,0 +1,24 @@
+title: Persistence Through Cron Or Service Enablement
+id: 7f3a1c22-0b41-4c7e-9a10-5d8e2f6b0005
+status: experimental
+description: |
+  Detects an attempt to establish persistence by writing to a cron
+  spool, a shell profile or a systemd unit, or by enabling a service.
+author: AetherPulse
+references:
+  - https://attack.mitre.org/techniques/T1053/003/
+  - https://attack.mitre.org/techniques/T1543/002/
+tags:
+  - attack.persistence
+  - attack.t1053.003
+  - attack.t1543.002
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|re: '(>>?\s*/etc/cron|/var/spool/cron|systemctl\s+enable|>>?\s*/etc/rc\.local|(?<![A-Za-z0-9_])\.(?:bashrc|profile)\b|/etc/systemd/system)'
+  condition: selection
+falsepositives:
+  - Package installation and configuration management
+level: high

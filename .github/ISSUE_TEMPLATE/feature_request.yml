@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest a capability, detection or integration.
+title: "[feat]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem are you trying to solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behaviour you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Collection (eBPF, tracepoints, /proc, logs, packets)
+        - Detection (rules, Sigma, Falco, YARA)
+        - Analysis (query, hunts, graph, correlation)
+        - Response and evidence
+        - CLI, dashboard and reports
+        - Packaging, documentation or CI
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and discussions first.
+          required: true

@@ -1,0 +1,35 @@
+title: Container Runtime Spawns Shell
+id: 7f3a1c22-0b41-4c7e-9a10-5d8e2f6b0009
+status: experimental
+description: |
+  Detects a container runtime or a container init process spawning an
+  interactive shell. This is normal for an operator who enters a
+  container, but it is also what an attacker does immediately after
+  gaining access to the container host.
+author: AetherPulse
+references:
+  - https://attack.mitre.org/techniques/T1610/
+tags:
+  - attack.privilege_escalation
+  - attack.t1610
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|contains:
+      - 'containerd'
+      - 'dockerd'
+      - 'runc'
+      - 'podman'
+      - 'crio'
+  selection_child:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+  condition: selection_parent and selection_child
+falsepositives:
+  - Administrative access to a container
+level: medium

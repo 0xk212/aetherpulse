@@ -1,0 +1,96 @@
+# AetherPulse hunts - scheduled queries over the telemetry.
+#
+# A hunt is a SQL statement that is executed on a schedule and that
+# raises an alert when it returns rows. Point "rules.hunt_paths" at
+# this directory, or drop your own files next to it.
+
+- name: downloader used for a shell pipeline
+  description: >
+    A process used curl or wget and piped the result into an
+    interpreter. This is the classic one-liner dropper.
+  sql: >
+    SELECT time, process, cmdline, user FROM signals
+    WHERE category = 'process'
+      AND ts >= strftime('%s','now') - 3600
+      AND (cmdline LIKE '%curl %' OR cmdline LIKE '%wget %')
+      AND (cmdline LIKE '%| sh%' OR cmdline LIKE '%|sh%'
+           OR cmdline LIKE '%| bash%' OR cmdline LIKE '%|bash%')
+  severity: critical
+  every: 300
+  mitre: [T1105, T1059]
+  enabled: true
+
+- name: process connected to a well known C2 port
+  description: >
+    A process opened an outbound connection on a port that is commonly
+    used for command and control or for lateral movement.
+  sql: >
+    SELECT time, process, dst_ip, dst_port FROM signals
+    WHERE category = 'network'
+      AND ts >= strftime('%s','now') - 3600
+      AND dst_port IN (4444, 1337, 6666, 6667, 9001, 31337, 50050, 9200)
+  severity: high
+  every: 300
+  mitre: [T1571]
+  enabled: true
+
+- name: credential material was read
+  description: >
+    A command read the password database, an SSH key or cloud
+    credentials.
+  sql: >
+    SELECT time, process, cmdline, user FROM signals
+    WHERE category = 'process'
+      AND ts >= strftime('%s','now') - 3600
+      AND (cmdline LIKE '%/etc/shadow%' OR cmdline LIKE '%/etc/passwd%'
+           OR cmdline LIKE '%.ssh/id_%' OR cmdline LIKE '%.aws/credentials%'
+           OR cmdLine LIKE '%.kube/config%')
+  severity: high
+  every: 600
+  mitre: [T1552]
+  enabled: true
+
+- name: persistence location was touched
+  description: >
+    A process wrote to a location that survives a reboot.
+  sql: >
+    SELECT time, process, cmdline FROM signals
+    WHERE category = 'process'
+      AND ts >= strftime('%s','now') - 3600
+      AND (cmdline LIKE '%/etc/cron%' OR cmdline LIKE '%/var/spool/cron%'
+           OR cmdline LIKE '%systemctl enable%'
+           OR cmdline LIKE '%/etc/systemd/system%')
+  severity: high
+  every: 600
+  mitre: [T1053, T1547]
+  enabled: true
+
+- name: reverse shell pattern
+  description: >
+    A shell was redirected onto a socket, or netcat was told to execute
+    a shell on the far end.
+  sql: >
+    SELECT time, process, cmdline FROM signals
+    WHERE category = 'process'
+      AND ts >= strftime('%s','now') - 3600
+      AND (cmdline LIKE '%/dev/tcp/%' OR cmdline LIKE '%/dev/udp/%'
+           OR cmdline LIKE '%-e /bin/sh%')
+  severity: critical
+  every: 300
+  mitre: [T1059, T1571]
+  enabled: true
+
+- name: DNS query with an unusual label length
+  description: >
+    A DNS query carried a very long label, which is the shape of a
+    tunnelling attempt.
+  sql: >
+    SELECT time, dns_query FROM signals
+    WHERE category = 'network'
+      AND ts >= strftime('%s','now') - 3600
+      AND dns_query IS NOT NULL
+      AND length(dns_query) > 60
+  severity: medium
+  every: 600
+  mitre: [T1071]
+  enabled: true

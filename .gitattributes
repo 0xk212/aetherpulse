@@ -1,0 +1,14 @@
+* text=auto eol=lf
+
+*.py   text diff=python
+*.md   text
+*.toml text
+*.yml  text
+*.yaml text
+*.yar  text
+
+*.png  binary
+*.jpg  binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary

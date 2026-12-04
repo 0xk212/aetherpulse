@@ -1,0 +1,31 @@
+title: Reverse Shell Spawned
+id: 7f3a1c22-0b41-4c7e-9a10-5d8e2f6b0002
+status: stable
+description: |
+  Detects the command line of a reverse shell: a shell whose standard
+  input or output is redirected to a socket, or netcat executing a
+  shell on the far end.
+author: AetherPulse
+references:
+  - https://attack.mitre.org/techniques/T1059/004/
+  - https://attack.mitre.org/techniques/T1571/
+tags:
+  - attack.execution
+  - attack.t1059.004
+  - attack.t1571
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_devtcp:
+    CommandLine|contains:
+      - '/dev/tcp/'
+      - '/dev/udp/'
+  selection_interactive_redirect:
+    CommandLine|re: '(ba|z|k)?sh\s+-i\s*>&'
+  selection_netcat_exec:
+    CommandLine|re: '\bnc\b[^\n]*-e\s*/bin/(?:ba)?sh'
+  condition: 1 of selection_*
+falsepositives:
+  - Legitimate network diagnostic scripts
+level: critical

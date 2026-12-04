@@ -1,0 +1,101 @@
+name: Bug report
+description: Report a reproducible defect in AetherPulse.
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please do **not** include
+        secrets, private keys, customer data or live malware samples. For a
+        security vulnerability, use the private process in SECURITY.md instead.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: A clear and concise description of the defect.
+      placeholder: "When I run ..., AetherPulse ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, configuration and inputs needed to reproduce.
+      placeholder: |
+        1. Install with ...
+        2. Run `aetherpulse ...`
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the full traceback or relevant log lines.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: AetherPulse version
+      placeholder: "output of `aetherpulse --version`"
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "output of `python3 --version`"
+    validations:
+      required: true
+
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel and distribution
+      placeholder: "output of `uname -r` and `/etc/os-release`"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Observation tier
+      options:
+        - Full (eBPF + packet capture)
+        - Enhanced (tracepoints/audit)
+        - Privileged (process/log sampling)
+        - Unprivileged
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: "Paste the output of `aetherpulse doctor` and `aetherpulse capabilities`."
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues before opening this report.
+          required: true
+        - label: This report does not contain secrets or live malware.
+          required: true

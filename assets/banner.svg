@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360">
+  <defs>
+    
+    <linearGradient id="bannerBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06090d" />
+      <stop offset="55%" stop-color="#0a1218" />
+      <stop offset="100%" stop-color="#071614" />
+    </linearGradient>
+
+    <radialGradient id="spotGlow" cx="22%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#00ff9d" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#00ff9d" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="rightGlow" cx="85%" cy="50%" r="40%">
+      <stop offset="0%" stop-color="#ff2a55" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#ff2a55" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00ff9d" />
+      <stop offset="100%" stop-color="#00b884" />
+    </linearGradient>
+
+    <linearGradient id="redPulse" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff2a55" stop-opacity="0.1" />
+      <stop offset="40%" stop-color="#ff2a55" stop-opacity="1" />
+      <stop offset="70%" stop-color="#00ff9d" stop-opacity="1" />
+      <stop offset="100%" stop-color="#00ff9d" stop-opacity="0.1" />
+    </linearGradient>
+
+    
+    <pattern id="techGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#112029" stroke-width="0.8" />
+    </pattern>
+
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  
+  <rect width="1280" height="360" rx="16" fill="url(#bannerBg)" />
+  <rect width="1280" height="360" rx="16" fill="url(#techGrid)" opacity="0.75" />
+  <rect width="1280" height="360" rx="16" fill="url(#spotGlow)" />
+  <rect width="1280" height="360" rx="16" fill="url(#rightGlow)" />
+  <rect x="2" y="2" width="1276" height="356" rx="14" fill="none" stroke="#182b36" stroke-width="2" />
+
+  
+  <path d="M 24 44 L 24 24 L 44 24" fill="none" stroke="#00ff9d" stroke-width="2.5" />
+  <path d="M 1256 44 L 1256 24 L 1236 24" fill="none" stroke="#00ff9d" stroke-width="2.5" />
+  <path d="M 24 316 L 24 336 L 44 336" fill="none" stroke="#00ff9d" stroke-width="2.5" />
+  <path d="M 1256 316 L 1256 336 L 1236 336" fill="none" stroke="#00ff9d" stroke-width="2.5" />
+
+  
+  <g opacity="0.65" stroke="#1e3d38" stroke-width="1.5">
+    <line x1="940" y1="90" x2="1040" y2="145" />
+    <line x1="940" y1="90" x2="1020" y2="65" />
+    <line x1="1040" y1="145" x2="1150" y2="110" />
+    <line x1="1040" y1="145" x2="1130" y2="215" />
+    <line x1="1150" y1="110" x2="1210" y2="165" />
+    <line x1="1130" y1="215" x2="1210" y2="165" />
+    <line x1="960" y1="245" x2="1040" y2="145" />
+    <line x1="960" y1="245" x2="1130" y2="215" />
+  </g>
+  <g>
+    <circle cx="940" cy="90" r="5" fill="#00ff9d" />
+    <circle cx="1020" cy="65" r="4" fill="#00d4aa" />
+    <circle cx="1040" cy="145" r="7" fill="#ff2a55" filter="url(#glow)" />
+    <circle cx="1040" cy="145" r="14" fill="none" stroke="#ff2a55" stroke-width="1" stroke-dasharray="3 3" />
+    <circle cx="1150" cy="110" r="5" fill="#00ff9d" />
+    <circle cx="1130" cy="215" r="5" fill="#00ff9d" />
+    <circle cx="1210" cy="165" r="6" fill="#00d4aa" />
+    <circle cx="960" cy="245" r="4.5" fill="#00ff9d" />
+  </g>
+
+  
+  <polyline points="350,278 680,278 710,278 726,242 746,306 764,256 778,278 1230,278" fill="none" stroke="url(#redPulse)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
+
+  
+  <g transform="translate(86, 68) scale(0.88)">
+    <polygon points="128,26 212,74 212,182 128,230 44,182 44,74" fill="#0a1116" stroke="url(#greenGrad)" stroke-width="4.5" stroke-linejoin="round" filter="url(#glow)" />
+    <polygon points="128,38 201,80 201,176 128,218 55,176 55,80" fill="none" stroke="#1b3b36" stroke-width="1.5" />
+    <path d="M 128 64 L 176 176 L 154 176 L 128 112 L 102 176 L 80 176 Z" fill="url(#greenGrad)" />
+    <polyline points="42,142 84,142 98,142 110,114 126,166 140,124 150,142 214,142" fill="none" stroke="#06090d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points="42,142 84,142 98,142 110,114 126,166 140,124 150,142 214,142" fill="none" stroke="#ff2a55" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
+    <circle cx="128" cy="26" r="4.5" fill="#00ff9d" />
+    <circle cx="212" cy="74" r="4.5" fill="#00ff9d" />
+    <circle cx="212" cy="182" r="4.5" fill="#00ff9d" />
+    <circle cx="128" cy="230" r="4.5" fill="#00ff9d" />
+    <circle cx="44" cy="182" r="4.5" fill="#00ff9d" />
+    <circle cx="44" cy="74" r="4.5" fill="#00ff9d" />
+  </g>
+
+  
+  <g transform="translate(350, 128)">
+    
+    <rect x="0" y="-42" width="248" height="24" rx="4" fill="#0d231e" stroke="#00ff9d" stroke-width="1" stroke-opacity="0.5" />
+    <circle cx="14" cy="-30" r="4" fill="#00ff9d" />
+    <text x="26" y="-26" fill="#00ff9d" font-family="&#39;JetBrains Mono&#39;, &#39;Fira Code&#39;, monospace" font-size="11.5" font-weight="700" letter-spacing="1.5">KERNEL TELEMETRY // ACTIVE</text>
+
+    
+    <text x="0" y="24" fill="#ffffff" font-family="&#39;Segoe UI&#39;, &#39;Inter&#39;, system-ui, sans-serif" font-size="64" font-weight="800" letter-spacing="2">
+      AETHER<tspan fill="url(#greenGrad)">PULSE</tspan>
+    </text>
+
+    
+    <text x="2" y="60" fill="#9fb3c8" font-family="&#39;Segoe UI&#39;, &#39;Inter&#39;, system-ui, sans-serif" font-size="19" font-weight="400" letter-spacing="0.5">
+      Autonomous Linux EDR, Threat Hunting &amp; Causal Detection Engine
+    </text>
+
+    
+    <g transform="translate(0, 84)" font-family="&#39;JetBrains Mono&#39;, &#39;Fira Code&#39;, monospace" font-size="12" font-weight="700">
+      <rect x="0" y="0" width="68" height="26" rx="5" fill="#101c24" stroke="#00ff9d" stroke-opacity="0.4" />
+      <text x="34" y="17" fill="#00ff9d" text-anchor="middle">eBPF</text>
+
+      <rect x="78" y="0" width="76" height="26" rx="5" fill="#101c24" stroke="#284252" />
+      <text x="116" y="17" fill="#cbd5e1" text-anchor="middle">SIGMA</text>
+
+      <rect x="164" y="0" width="68" height="26" rx="5" fill="#101c24" stroke="#284252" />
+      <text x="198" y="17" fill="#cbd5e1" text-anchor="middle">YARA</text>
+
+      <rect x="242" y="0" width="76" height="26" rx="5" fill="#101c24" stroke="#284252" />
+      <text x="280" y="17" fill="#cbd5e1" text-anchor="middle">FALCO</text>
+
+      <rect x="328" y="0" width="128" height="26" rx="5" fill="#1c1219" stroke="#ff2a55" stroke-opacity="0.5" />
+      <text x="392" y="17" fill="#ff5e7e" text-anchor="middle">CAUSAL GRAPH</text>
+    </g>
+  </g>
+</svg>

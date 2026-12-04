@@ -1,0 +1,36 @@
+title: Web Server Process Spawns Shell
+id: 7f3a1c22-0b41-4c7e-9a10-5d8e2f6b0008
+status: stable
+description: |
+  Detects a web server daemon spawning a shell or an interpreter. A
+  compromised web application executes commands through its server
+  process, so the parent of the shell is the anomaly worth reporting.
+author: AetherPulse
+references:
+  - https://attack.mitre.org/techniques/T1505/003/
+tags:
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|contains:
+      - 'nginx'
+      - 'apache2'
+      - 'httpd'
+      - 'php-fpm'
+      - 'tomcat'
+      - 'gunicorn'
+      - 'uwsgi'
+  selection_child:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+  condition: selection_parent and selection_child
+falsepositives:
+  - Maintenance scripts triggered from the web application
+level: high

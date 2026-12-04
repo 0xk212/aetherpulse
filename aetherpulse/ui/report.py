@@ -1,0 +1,186 @@
+"""Report rendering - the human-readable incident dossier.
+
+Two formats are produced:
+
+* **Markdown** - a forensic narrative with the source -> path -> result
+  timeline, evidence tables and remediation advice.
+* **JSON** - the same content machine-readable, for piping into other tools.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Iterable
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from ..core.models import Incident, Stage
+
+STAGE_ORDER = [Stage.SOURCE, Stage.PATH, Stage.RESULT, Stage.CONTEXT]
+STAGE_LABEL = {
+    Stage.SOURCE: "Source",
+    Stage.PATH: "Path",
+    Stage.RESULT: "Result",
+    Stage.CONTEXT: "Context",
+}
+STAGE_EMOJI = {
+    Stage.SOURCE: "◉",
+    Stage.PATH: "→",
+    Stage.RESULT: "◆",
+    Stage.CONTEXT: "·",
+}
+
+
+def _ts(value: float) -> str:
+    return datetime.fromtimestamp(value).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _short(value: Any, limit: int = 60) -> str:
+    text = str(value)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _unique(values: Iterable[Any]) -> list[Any]:
+    """The values in order, without repeats and without losing their type."""
+    seen: list[Any] = []
+    for value in values:
+        if value not in seen:
+            seen.append(value)
+    return seen
+
+
+def render_markdown(incident: Incident, *, evidence_limit: int = 20) -> str:
+    """Render one incident as a forensic Markdown report."""
+    lines: list[str] = []
+    add = lines.append
+
+    add(f"# Incident Report — {incident.title}")
+    add("")
+    add(f"- **Incident ID**: `{incident.id}`")
+    add(f"- **Severity**: **{incident.severity.value.upper()}**")
+    add(f"- **Score**: {incident.score:.1f}/100")
+    add(f"- **Status**: {incident.status}")
+    add(f"- **First seen**: {_ts(incident.first_seen)}")
+    add(f"- **Last seen**: {_ts(incident.last_seen)}")
+    add(f"- **Duration**: {max(0.0, incident.last_seen - incident.first_seen):.1f}s")
+    add(f"- **Alerts**: {len(incident.alerts)}")
+    add("")
+
+    add("## Executive Summary")
+    add("")
+    add(incident.summary or "_No alerts recorded._")
+    add("")
+
+    add("## Key Entities")
+    add("")
+    entities = incident.entities
+    interesting = ["src_ip", "dst_ip", "dst_port", "proto", "process", "pid",
+                   "user", "domain", "unit"]
+    rows = [(key, entities[key]) for key in interesting if entities.get(key)]
+    if rows:
+        add("| Attribute | Value |")
+        add("|---|---|")
+        for key, value in rows:
+            add(f"| `{key}` | {_short(value)} |")
+    else:
+        add("_No entity attributes recorded._")
+    add("")
+
+    add("## Incident Timeline")
+    add("")
+    add("| # | Time | Stage | Event | Actor | Evidence |")
+    add("|---|------|-------|-------|-------|----------|")
+    for idx, entry in enumerate(incident.timeline, start=1):
+        evidence_count = len(entry.evidence)
+        evidence_cell = f"{evidence_count} item(s)" if evidence_count else "—"
+        add(
+            f"| {idx} | {_ts(entry.ts)} | {STAGE_EMOJI.get(entry.stage, '·')} "
+            f"{STAGE_LABEL.get(entry.stage, entry.stage.value)} | {_short(entry.title, 70)} | "
+            f"{_short(entry.actor, 40)} | {evidence_cell} |"
+        )
+    add("")
+
+    for stage in STAGE_ORDER:
+        entries = [e for e in incident.timeline if e.stage == stage]
+        if not entries:
+            continue
+        add(f"### {STAGE_EMOJI[stage]} {STAGE_LABEL[stage]}")
+        add("")
+        for entry in entries:
+            add(f"**{_ts(entry.ts)} — {entry.title}**")
+            add("")
+            add(entry.description)
+            add("")
+            if entry.evidence:
+                add(f"<details><summary>Evidence ({len(entry.evidence)})</summary>")
+                add("")
+                add("```json")
+                add(json.dumps(entry.evidence[:evidence_limit], indent=2, ensure_ascii=False))
+                if len(entry.evidence) > evidence_limit:
+                    add(f"... {len(entry.evidence) - evidence_limit} more item(s) omitted")
+                add("```")
+                add("")
+                add("</details>")
+                add("")
+
+    add("## Alerts")
+    add("")
+    add("| Time | Severity | Rule | Title | MITRE |")
+    add("|------|----------|------|-------|-------|")
+    for alert in incident.alerts:
+        mitre = ", ".join(alert.mitre) if alert.mitre else "—"
+        add(
+            f"| {_ts(alert.ts)} | {alert.severity.value} | `{alert.rule}` | "
+            f"{_short(alert.title, 70)} | {mitre} |"
+        )
+    add("")
+
+    recommendations = _unique([a.recommendation for a in incident.alerts if a.recommendation])
+    if recommendations:
+        add("## Recommended Actions")
+        add("")
+        for index, rec in enumerate(recommendations, start=1):
+            add(f"{index}. {rec}")
+        add("")
+
+    add("---")
+    add("")
+    add(f"_Generated by AetherPulse at {_ts(time.time())}_")
+    add("")
+    return "\n".join(lines)
+
+
+def render_incident_json(incident: Incident) -> str:
+    return json.dumps(incident.to_dict(), indent=2, ensure_ascii=False)
+
+
+def render_summary_markdown(incidents: Iterable[Incident]) -> str:
+    """A digest of many incidents."""
+    incidents = list(incidents)
+    lines: list[str] = []
+    add = lines.append
+    add("# AetherPulse — Incident Summary")
+    add("")
+    add(f"_Generated {_ts(time.time())} · {len(incidents)} incident(s)_")
+    add("")
+    if not incidents:
+        add("No incidents detected.")
+        add("")
+        return "\n".join(lines)
+    add("| Severity | ID | Title | Alerts | First seen | Last seen |")
+    add("|---|---|---|---|---|---|")
+    for incident in sorted(incidents, key=lambda i: (-i.severity.rank, -i.score)):
+        add(
+            f"| {incident.severity.value.upper()} | `{incident.id}` | {_short(incident.title, 60)} | "
+            f"{len(incident.alerts)} | {_ts(incident.first_seen)} | {_ts(incident.last_seen)} |"
+        )
+    add("")
+    return "\n".join(lines)
+
+
+def write_report(path: Path, content: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    return path

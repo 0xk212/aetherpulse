@@ -1,0 +1,22 @@
+title: Shell History Tampering
+id: 7f3a1c22-0b41-4c7e-9a10-5d8e2f6b0007
+status: experimental
+description: |
+  Detects an attempt to erase or disable the shell history, which is a
+  strong indicator that somebody is covering their tracks.
+author: AetherPulse
+references:
+  - https://attack.mitre.org/techniques/T1070/003/
+tags:
+  - attack.defense_evasion
+  - attack.t1070.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|re: '(\bhistory\s+-c\b|\bunset\s+HISTFILE\b|export\s+HISTSIZE=0|>\s*~?/?\.[a-z_]*history)'
+  condition: selection
+falsepositives:
+  - Users deliberately clearing their own history
+level: medium
